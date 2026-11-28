@@ -84,8 +84,10 @@ gain 2^rel − 1. Latency is per query after 5 warm-up queries, excluding model 
 ## Full training on Colab (T4)
 
 Open [notebooks/colab_train.ipynb](notebooks/colab_train.ipynb) in Colab with a T4 runtime and *Run all*.
-It reads the raw data from `MyDrive/rjm/data/raw/` and keeps everything it builds under `MyDrive/rjm/`
-(`data/processed/`, `artifacts/`). It trains both runs and checks System D. Every step is safe to rerun
+It uses your laptop's processed data uploaded as `MyDrive/rjm/data/processed/` (recommended; raw files are
+then not needed), or rebuilds it from raw files in `MyDrive/rjm/data/raw/`. Either way it verifies the
+labels-v1 freeze on the loaded corpus and keeps everything it builds under `MyDrive/rjm/` (`artifacts/`).
+The test-set evaluation runs on the laptop afterwards, so all four systems are timed on the same hardware. It trains both runs and checks System D. Every step is safe to rerun
 after a disconnect: finished steps are skipped and training resumes from its last checkpoint. The
 notebook's first cell lists what to upload and how to add the `GITHUB_TOKEN` secret for a private repo.
 
