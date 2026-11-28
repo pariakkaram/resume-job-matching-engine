@@ -4,9 +4,9 @@ Two-stage neural retrieval: given a resume, retrieve the top 50 jobs with a cont
 fine-tuned bi-encoder over a FAISS index, re-rank them with a cross-encoder, and return the
 top 10 with matched-skill evidence. Evaluated against BM25 and a pretrained bi-encoder.
 
-> **Status: under construction (Phase 6 of 9 complete).** Training, cross-encoder re-ranking and the
-> evaluation framework are in place. Full training (Colab T4) has not run, so only BM25 and the pretrained
-> bi-encoder have measured (weak-label) results; manual judgments do not exist yet. This README will be completed in Phase 9. Until then:
+> **Status: under construction (Phase 6 of 9 complete).** Training (on a Colab T4), cross-encoder
+> re-ranking and the evaluation framework are in place, and all four systems and the ablation have measured
+> weak-label results. Manual judgments (the primary evaluation) do not exist yet. This README will be completed in Phase 9. Until then:
 >
 > - [PROJECT_SPEC.md](PROJECT_SPEC.md): requirements
 > - [MANIFEST.md](MANIFEST.md): every file and its status
@@ -63,23 +63,49 @@ cannot be loaded, results are returned in bi-encoder order and clearly marked as
 
 ## Results so far (secondary, weak labels)
 
-Measured on 2026-11-28 by `scripts/evaluate.py` on all 484 held-out test resumes against the 10,000-job
-`labels-v1` corpus (CPU: Intel, 28 logical cores; Python 3.11.9). Relevance comes from the weak
-category → job-family labels, **not** from human judgments, so these numbers measure agreement with the
-weak labels. The primary evaluation uses manual judgments, which do not exist yet. Brackets are 95%
-paired-bootstrap intervals over resumes.
+Measured on 2026-11-29 by `scripts/evaluate.py` and `scripts/run_ablation.py` on all 484 held-out test
+resumes against the 10,000-job `labels-v1` corpus. Both bi-encoders were fine-tuned on a Colab T4
+(1 epoch, 435 steps, about 9 minutes each); every system was then evaluated and timed on the same laptop
+CPU (Intel i7-14700HX, Python 3.11.9). Relevance comes from the weak category → job-family labels,
+**not** from human judgments, so these numbers measure agreement with the weak labels. The primary
+evaluation uses manual judgments, which do not exist yet. Brackets are 95% paired-bootstrap intervals
+over resumes.
 
-| System | NDCG@10 | MRR | Recall@10 | Recall@50 | Mean latency |
+| System | NDCG@10 | MRR | Recall@10 | Recall@50 | Mean latency (CPU) |
 |---|---:|---:|---:|---:|---:|
-| BM25 | 0.439 [0.409, 0.469] | 0.690 [0.655, 0.724] | 0.011 | 0.042 | 5.9 ms |
-| Pretrained bi-encoder | 0.491 [0.459, 0.522] | 0.741 [0.707, 0.775] | 0.012 | 0.047 | 35.4 ms |
-| Fine-tuned bi-encoder | N/A (not yet run) | N/A (not yet run) | N/A (not yet run) | N/A (not yet run) | N/A (not yet run) |
-| Fine-tuned bi-encoder + cross-encoder | N/A (not yet run) | N/A (not yet run) | N/A (not yet run) | N/A (not yet run) | N/A (not yet run) |
+| BM25 | 0.439 [0.409, 0.469] | 0.690 [0.655, 0.724] | 0.011 | 0.042 | 2.6 ms |
+| Pretrained bi-encoder | 0.491 [0.459, 0.522] | 0.741 [0.707, 0.775] | 0.012 | 0.047 | 23.0 ms |
+| Fine-tuned bi-encoder | **0.745** [0.714, 0.774] | **0.851** [0.822, 0.878] | **0.017** | **0.074** | 21.3 ms |
+| Fine-tuned bi-encoder + cross-encoder | 0.714 [0.683, 0.745] | 0.826 [0.797, 0.856] | 0.015 | 0.074 | 1,565 ms |
 
-The pretrained bi-encoder beats BM25 by +0.052 NDCG@10 (paired interval [+0.028, +0.079]).
-Weak-label recall looks small because each test resume has on average 867 weakly relevant jobs: even a
-perfect ranking would reach only Recall@10 = 0.026 and Recall@50 = 0.125. MRR counts rel ≥ 1; NDCG uses
-gain 2^rel − 1. Latency is per query after 5 warm-up queries, excluding model loading.
+**Ablation (random vs BM25 hard negatives)**, same pairs, budget and evaluation:
+
+| Arm | Val NDCG@10 (checkpoint selection) | Test NDCG@10 | Test MRR | Recall@50 |
+|---|---:|---:|---:|---:|
+| Random negatives | 0.758 | 0.743 | 0.853 | 0.074 |
+| BM25 hard negatives (2.5% random-filled, D60) | 0.762 | 0.745 | 0.851 | 0.074 |
+
+What the measurements show:
+
+- **Contrastive fine-tuning is the big win:** +0.254 NDCG@10 over the same model before fine-tuning, and
+  +0.306 over BM25 (paired interval [+0.274, +0.339]). It beats the pretrained model in 22 of 23 categories;
+  the exception is BPO, a category flagged as noisy, with only 4 test resumes. Part of this gain is expected
+  under weak-label evaluation: the model was trained on the same category-level labels it is scored on.
+- **Hard negatives made no measurable difference** here: hard − random = +0.0015 NDCG@10
+  ([−0.004, +0.007]) and −0.003 MRR ([−0.011, +0.006]). Both intervals include zero.
+- **The off-the-shelf cross-encoder does not help on these labels:** System D is 0.031 NDCG@10 below
+  System C. Per resume, it is better for 121, worse for 170 and equal for 193. It helps most in
+  ACCOUNTANT, DESIGNER and HR, and hurts most in AVIATION, ADVOCATE and FITNESS. The MS MARCO model was
+  never trained on resume–job pairs, while the bi-encoder was trained on the very labels used here, so
+  the manual judgments are needed before drawing a conclusion. It also costs about 1.5 s per query on CPU
+  (re-ranking 50 pairs of up to 512 tokens). Recall@50 is identical by construction (D76). No query used
+  the fallback.
+- Weak-label recall looks small because each test resume has on average 867 weakly relevant jobs: even a
+  perfect ranking would reach only Recall@10 = 0.026 and Recall@50 = 0.125.
+
+MRR counts rel ≥ 1; NDCG uses gain 2^rel − 1. Latency is per query after 5 warm-up queries, excluding model
+loading. Full reports: `results/evaluation/20261129-all-systems-weak/` and `results/evaluation/20261129-ablation/`
+(regenerate with the commands above).
 
 ## Full training on Colab (T4)
 
