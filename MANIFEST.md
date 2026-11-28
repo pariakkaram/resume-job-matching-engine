@@ -9,7 +9,11 @@ Every file in the repository and its status (spec §0.2, §19):
 | `tested` | executed or covered by passing tests |
 | `blocked` | cannot proceed (reason given) |
 
-Last updated: **Colab training notebook, after Phase 5** (2026-10-26). Test run: `pytest` gives **198 passed, 1 skipped**, including 8 integration tests on the real data, MiniLM and the real cross-encoder (Python 3.11.17, Windows, CPU). The skipped test is the real-data System D test, which needs the full fine-tuned model (Colab).
+Last updated: **Phase 6 (evaluation)** (2026-11-29). Test run: `pytest` gives **224 passed, 1 skipped**, including the integration tests on the real data, MiniLM and the real cross-encoder (Python 3.11.9, Windows, CPU, fresh checkout and `.venv`). The skipped test is the real-data System D test, which needs the full fine-tuned model (Colab).
+
+Phase 6 execution status: every Phase 6 script **ran end to end on the smoke data** with all four systems and both ablation arms (smoke models retrained on CPU for this). The labelling export → import → manual-judgment evaluation round trip was checked on the smoke pool with stand-in grades taken from the weak labels (deleted afterwards; no manual judgments exist yet). On the **full data**, the weak-label (secondary) evaluation **ran for Systems A and B on all 484 test resumes** (`results/evaluation/20261128-phase6-weak/`); Systems C and D and both ablation arms are reported as `N/A (not yet run)` until the Colab training runs. The primary (manual) evaluation waits for the labelling pool, which needs all four systems.
+
+Environment note (this checkout, 2026-11-28): `data/raw/linkedin/job_skills.csv` is not available on this laptop, so `prepare_data.py` cannot rebuild the full corpus here. `data/processed/` was restored from the Drive backup of the previous checkout and verified against `FROZEN.json` (corpus `31b06e0e…`, 10,000 jobs, splits 1,740/194/484). The BM25 and pretrained indexes and both negatives files were rebuilt from it; the negatives reproduce the recorded counts exactly (hard: 13,576 BM25 + 344 `random_fallback`). The smoke corpus (`data/processed_smoke/`) was rebuilt without function codes, which only affects smoke runs.
 
 Colab notebook status: `notebooks/colab_train.ipynb` is written but **not executed** (it needs Colab and Drive). Checked locally only: every code cell parses, the torch line is removed from the requirements, and the System D step stops when that test is skipped (verified on this laptop, where it skips).
 
@@ -37,7 +41,7 @@ either value changes, unless run with `--unfreeze`; see `CLAUDE.md` for the appr
 | `README.md` | implemented | 2 → 9 | Short status page for now, with Colab training and copy-back instructions; full 24-section README in Phase 9 |
 | `LICENSE` | planned | 9 | Chosen after the dataset and model licences are verified (audit §6) |
 | `.gitignore` | tested | 2 | Checked with `git check-ignore`: raw data, processed data, artifacts, results, secrets |
-| `.env.example` | planned | 6 | Only needed for the optional LLM-assisted labelling; the core needs no keys |
+| `.env.example` | planned (optional) | – | Only needed for the optional LLM-assisted labelling, which is not implemented (D84); the core needs no keys |
 | `requirements.txt` | tested | 2 | Exact versions installed in `.venv` and used for the test run; torch comes from the CPU index |
 | `pyproject.toml` | tested | 2 | Metadata validated by a dry-run editable install; pytest config (markers, paths) used by the test run |
 
@@ -50,15 +54,15 @@ either value changes, unless run with `--unfreeze`; see `CLAUDE.md` for the appr
 | `configs/skills.yaml` | implemented | 2 → 7 | 185 skills with aliases and matching rules; loaded by the config tests, used in Phase 7 |
 | `configs/training.yaml` | tested | 2 → 4 | Used by the full mining run and both smoke training runs. Phase 4 added `validation`, `trainer.eval_on_start`, and smoke output folders with a 1-epoch smoke run (D64) |
 | `configs/retrieval.yaml` | tested | 2 → 5 | Used to build the BM25, pretrained and (smoke) fine-tuned indexes. Smoke indexes go to `artifacts/indexes_smoke/`; smoke System C loads `models_smoke/biencoder_hard/final` |
-| `configs/evaluation.yaml` | tested | 2 → 6 | Loaded and cross-checked by tests |
+| `configs/evaluation.yaml` | tested | 2 → 6 | Used by every Phase 6 run. Phase 6 added `labeling.resumes_file` and smoke output folders (`labels_smoke/`, `results/evaluation_smoke/`) |
 
 ## Documentation
 
 | File | Status | Phase | Notes |
 |---|---|---|---|
 | `docs/PHASE1_AUDIT.md` | done | 1 | Requirements checklist, data findings, risks |
-| `docs/ARCHITECTURE.md` | implemented | 2 → 5 | Module contracts, schemas, protocols, artifact layout. Updated for Phase 4 (training modules, pair-file columns, model/negatives layout, ablation must report the fallback count) and Phase 5 (re-ranker, pipeline API, `fallback_reason`) |
-| `docs/DECISIONS.md` | implemented | 2 → 5 | D1–D17, D47–D57, D58–D65 (Phase 4) and D66–D71 (Phase 5) accepted; D18–D46 and D72–D75 (Colab notebook) proposed |
+| `docs/ARCHITECTURE.md` | implemented | 2 → 6 | Module contracts, schemas, protocols, artifact layout. Updated for Phase 4 (training modules, pair-file columns, model/negatives layout, ablation must report the fallback count), Phase 5 (re-ranker, pipeline API, `fallback_reason`) and Phase 6 (evaluation API, labelling files, report outputs) |
+| `docs/DECISIONS.md` | implemented | 2 → 6 | D1–D17, D47–D57, D58–D65 (Phase 4) and D66–D71 (Phase 5) accepted; D18–D46, D72–D75 (Colab notebook) and D76–D86 (Phase 6) proposed |
 | `docs/LABEL_MAPPING_REVIEW.md` | tested | 2 → 3 | Regenerated for labels.yaml v3 by `scripts/review_label_mapping.py` |
 | `data/README.md` | implemented | 3 | Sources, versions, licence status (unverified), processing steps, measured statistics, privacy |
 
@@ -93,12 +97,12 @@ either value changes, unless run with `--unfreeze`; see `CLAUDE.md` for the appr
 | `src/training/train_biencoder.py` | tested | 4 | SentenceTransformerTrainer run: checkpoints, best model, config export, resume (skips incomplete checkpoints, D73), freeze check. Smoke-tested on CPU with MiniLM; full training not run yet |
 | `src/training/train_cross_encoder.py` | not implemented (optional) | – | Optional experiment; kept off by the user's decision of 2026-10-26 (`cross_encoder.finetune: false`) |
 | `src/evaluation/__init__.py` | implemented | 4 → 6 | |
-| `src/evaluation/metrics.py` | tested (partial) | 4 → 6 | `ndcg_at_k` only (used for checkpoint selection); MRR and recall in Phase 6 |
-| `src/evaluation/evaluate.py` | planned | 6 | |
-| `src/evaluation/latency.py` | planned | 6 | |
-| `src/evaluation/ablation.py` | planned | 6 | Must report each arm's negative sources, including the hard-negative `random_fallback` count (344 pairs), from `negatives/<mode>.meta.json` |
-| `src/evaluation/labeling.py` | planned | 6 | |
-| `src/evaluation/reports.py` | planned | 6 | |
+| `src/evaluation/metrics.py` | tested | 4 → 6 | NDCG@k (both gains), reciprocal rank (threshold, cutoff), recall@k (None when undefined), judged@k; hand-computed tests |
+| `src/evaluation/evaluate.py` | tested | 6 | Test resumes only; weak or manual judgments; seeded stratified sampling; per-query metrics incl. the recall ceiling (D77); unbuilt systems reported as `not_run` (D80). Ran on the full data (A, B) and the smoke data (all four) |
+| `src/evaluation/latency.py` | tested | 6 | Warm-up then timed passes on the evaluation queries; per-stage mean/median/p95 (D78) |
+| `src/evaluation/ablation.py` | tested | 6 | Each training run evaluated as a System-C retriever with its own index (D83); the table reports negative sources incl. the 344 `random_fallback` pairs, best val NDCG@10 and the paired hard − random difference. Ran on smoke (both arms) and the full data (arms not run yet) |
+| `src/evaluation/labeling.py` | tested | 6 | Blind pooled export (pool, resume texts, key, meta, instructions) and validated import into `manual_judgments.csv` (D82). Round trip checked on the smoke pool |
+| `src/evaluation/reports.py` | tested | 6 | Metrics/per-query/latency/bootstrap CSVs, Markdown tables (N/A for systems not run), plots, config.json, auto report; paired bootstrap (D79) |
 | `src/explainability/__init__.py` | planned | 7 | |
 | `src/explainability/skills.py` | planned | 7 | |
 | `src/explainability/match_evidence.py` | planned | 7 | |
@@ -118,9 +122,9 @@ either value changes, unless run with `--unfreeze`; see `CLAUDE.md` for the appr
 | `scripts/build_index.py` | tested | 3 → 5 | Built the BM25 index (10,000 jobs, 85,375 terms) and the pretrained index (10,000 × 384, 525 s CPU encode). Built the smoke fine-tuned index (200 × 384) in Phase 5. The full `finetuned` index waits for Colab training |
 | `scripts/train.py` | tested | 4 | CLI steps 7–8: `--mine-only`, `--run <name>\|all`, `--smoke-test`, `--force`, `--unfreeze` (exit 3 on a freeze mismatch). Ran `--mine-only --run all` on the full data and `--smoke-test --run all` (both runs, 1 epoch each, about 40 s each on CPU) |
 | `scripts/search.py` | tested | 5 | *Not in the spec tree* (D71). CLI step 10 for single queries: any system, `--demo` / `--resume-file`, `--show-stages`, FALLBACK notice. Ran System D on the smoke data and Systems A and B on the full data |
-| `scripts/create_labeling_pool.py` | planned | 6 | CLI step 11 (export and import) |
-| `scripts/evaluate.py` | planned | 6 | CLI steps 10, 12 and 14 |
-| `scripts/run_ablation.py` | planned | 6 | CLI step 13 |
+| `scripts/create_labeling_pool.py` | tested | 6 | CLI step 11: export (`--allow-missing`, `--force`) and `--import <file> --judge <name>`. Ran in smoke mode (export + import) |
+| `scripts/evaluate.py` | tested | 6 | CLI steps 10, 12, 14: `--judgments weak\|manual`, `--systems`, `--max-resumes`, `--run-id`, `--smoke-test`, `--unfreeze`. Ran on the full data and in smoke mode |
+| `scripts/run_ablation.py` | tested | 6 | CLI step 13; builds missing arm indexes unless `--no-build`. Ran on the full data and in smoke mode |
 | `scripts/launch_demo.py` | planned | 7 | CLI step 15 |
 
 ## Tests
@@ -137,8 +141,10 @@ either value changes, unless run with `--unfreeze`; see `CLAUDE.md` for the appr
 | `tests/test_bm25.py` | tested | 3 | 7 tests, including exact equality with `rank_bm25` |
 | `tests/test_faiss_index.py` | tested | 3 | 8 tests: normalisation, cosine, ID map, persistence, mismatch and missing files |
 | `tests/test_hard_negatives.py` | tested | 4 | 18 tests: every exclusion rule (positives, grade 1, uncertain, low confidence, near-duplicate and identical-text groups), BM25 band and ranks, fallback, seeding, refusal of val/test resumes, only training resumes queried, persistence/reuse; 2 integration tests on the real negatives |
-| `tests/test_metrics.py` | tested (partial) | 4 → 6 | 3 tests: NDCG with both gains against hand-computed values, edge cases |
+| `tests/test_metrics.py` | tested | 4 → 6 | 6 tests: NDCG with both gains, MRR (thresholds, cutoff), recall (incl. undefined), judged@k, all hand-computed |
 | `tests/test_training.py` | tested | 4 | *Not in the spec tree* (D65). 13 tests: positive-pair validation, incomplete-checkpoint skipping, val-only evaluator, masked loss (mask, reference value, equality with plain MNRL), dataset and masking tables, end-to-end training with train/val/test isolation, resume and changed-input refusal, freeze enforcement |
+| `tests/test_evaluation.py` | tested | 6 | 14 tests: weak evaluation on synthetic data (test resumes only, not-run systems), per-query metrics vs a direct recomputation, recall ceiling, stratified sampling, manual judgments (test-only, provisional, missing file), warm-up/repeat latency, seeded paired bootstrap, report files with N/A cells, ablation (untrained arms, per-arm pipelines, index dirs) |
+| `tests/test_labeling.py` | tested | 6 | 9 tests: pool needs every system unless allowed, blind and keyed, test resumes only, deterministic; import validation (grades, edited IDs, unknown/duplicate pairs, train resumes), merge and replace, no overwrite of a graded pool |
 | `tests/test_skill_matching.py` | planned | 7 | |
 | `tests/test_pipeline.py` | tested | 3 → 7 | 14 tests: synthetic end-to-end, restart/stale-index handling, empty input; real-data integration for bm25 and pretrained. Phase 5: System D now fails on a missing model before loading the cross-encoder |
 | `tests/test_reranker.py` | tested | 5 | *Not in the spec tree* (D71). 12 tests: re-rank order, raw scores and ties; unavailable model; System D vs System C candidates; fallback on load and scoring failures; ID errors never hidden; `fallback: error`; top-k caps; finished-training and fingerprint checks; portable index after moving the artifacts root; ranking validation; real cross-encoder (integration); real System D (integration; uses the configured storage roots, D74; skipped until the full model exists) |
@@ -152,7 +158,7 @@ either value changes, unless run with `--unfreeze`; see `CLAUDE.md` for the appr
 | `notebooks/01_data_exploration.ipynb` | planned (optional) | 8 | Not created in Phase 3: `data_report.md` and `LABEL_MAPPING_REVIEW.md` cover exploration. Will be added in Phase 8 only if useful |
 | `notebooks/02_baseline_retrieval.ipynb` | planned (optional) | 8 | Same |
 | `notebooks/03_biencoder_training.ipynb` | planned (optional) | 8 | Not created in Phase 4: training runs through `scripts/train.py`; the Colab notebook (Phase 8) calls it |
-| `notebooks/04_evaluation_and_ablation.ipynb` | planned | 6 | Same |
+| `notebooks/04_evaluation_and_ablation.ipynb` | not created (optional) | 6 | The scripts are the primary implementation (spec §12); `colab_full_pipeline.ipynb` (Phase 8) will call `evaluate.py` and `run_ablation.py` (D85) |
 | `notebooks/colab_train.ipynb` | implemented (not executed) | 4–5 → 8 | *Not in the spec tree.* Full training on a Colab T4: GPU check, Drive (`MyDrive/rjm/`), clone with optional `GITHUB_TOKEN` secret, venv install that keeps Colab's torch (D72), prepare_data, labels-v1 freeze check, mining, both runs, fine-tuned index, System D demo and test (a skip counts as failure), saved-paths summary, optional export zip. Rerun-safe. Generated as plain-Python cells |
 | `notebooks/colab_full_pipeline.ipynb` | planned | 8 | Required; will extend `colab_train.ipynb` with evaluation, ablation and the demo |
 
@@ -160,10 +166,11 @@ either value changes, unless run with `--unfreeze`; see `CLAUDE.md` for the appr
 
 | Path | Status | Notes |
 |---|---|---|
-| `data/raw/` | present, git-ignored | Supplied by the user (Resume.csv and 8 LinkedIn CSVs) |
-| `data/processed/` | built (git-ignored) | Full run of 2026-10-26; corpus fingerprint `31b06e0e7ab1bc11…` (labels.yaml v3, stable sampler) |
+| `data/raw/` | present, git-ignored | This checkout: `resume/Resume.csv` and `linkedin/{job_postings,companies,company_specialities}.csv` (from the user's Drive). `job_skills.csv` is missing, so the full corpus cannot be rebuilt here (see the environment note above) |
+| `data/processed/` | restored (git-ignored) | Full run of 2026-10-26, restored from the Drive backup and verified against FROZEN.json; corpus fingerprint `31b06e0e7ab1bc11…` (labels.yaml v3, stable sampler) |
 | `data/processed_smoke/` | built (git-ignored) | Smoke run (48 resumes, 200 jobs) |
 | `data/labels/.gitkeep` | implemented | Only `manual_judgments.csv` and `FROZEN.json` are committed here |
 | `data/labels/FROZEN.json` | implemented | labels-v1 freeze record (committed) |
+| `data/labels/manual_judgments.csv` | not created yet | Written by `create_labeling_pool.py --import`; IDs, grades, judge and timestamps only (committed once it exists). The pool files next to it are git-ignored |
 | `artifacts/.gitkeep` | implemented | Models, indexes, negatives (git-ignored). Built so far: `indexes/bm25`, `indexes/pretrained`, `negatives/{random,hard}.parquet` (full data, 13,920 rows each), `indexes_smoke/{bm25,pretrained,finetuned}`, `negatives_smoke/*`. `models_smoke/` is absent (retrained for the Phase 5 smoke run, then deleted again); rerun `scripts/train.py --smoke-test` to recreate it (`indexes_smoke/finetuned` needs it before it can be loaded). The cross-encoder lives in the Hugging Face cache, not in `artifacts/`. Nothing under `artifacts/` or `data/` (except the committed `data/labels/` files) is tracked or staged |
-| `results/.gitkeep` | implemented | Evaluation outputs (git-ignored) |
+| `results/.gitkeep` | implemented | Evaluation outputs (git-ignored). Built: `evaluation/20261128-phase6-weak/` (A and B on 484 test resumes, weak labels) and `evaluation/20261128-phase6-ablation/` (arms not run yet); smoke runs in `evaluation_smoke/` |

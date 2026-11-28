@@ -5,8 +5,12 @@ data/raw/
 data/processed/
 data/processed_smoke/
 data/labels/labeling_pool.csv
+data/labels/labeling_pool_resumes.csv
 data/labels/labeling_pool_key.csv
+data/labels/labeling_pool.meta.json
+data/labels/labeling_instructions.md
 data/labels/llm_judgments.csv
+data/labels_smoke/
 
 # Models, indexes, negatives, checkpoints and evaluation outputs (regenerate with scripts/)
 artifacts/*

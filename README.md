@@ -4,8 +4,9 @@ Two-stage neural retrieval: given a resume, retrieve the top 50 jobs with a cont
 fine-tuned bi-encoder over a FAISS index, re-rank them with a cross-encoder, and return the
 top 10 with matched-skill evidence. Evaluated against BM25 and a pretrained bi-encoder.
 
-> **Status: under construction (Phase 5 of 9 complete).** Training and cross-encoder re-ranking are
-> in place and smoke-tested on CPU only; full training (Colab T4) has not run, and no results exist yet. This README will be completed in Phase 9. Until then:
+> **Status: under construction (Phase 6 of 9 complete).** Training, cross-encoder re-ranking and the
+> evaluation framework are in place. Full training (Colab T4) has not run, so only BM25 and the pretrained
+> bi-encoder have measured (weak-label) results; manual judgments do not exist yet. This README will be completed in Phase 9. Until then:
 >
 > - [PROJECT_SPEC.md](PROJECT_SPEC.md): requirements
 > - [MANIFEST.md](MANIFEST.md): every file and its status
@@ -28,7 +29,7 @@ python -m venv .venv
 The datasets are not included. Place the Kaggle *Resume Dataset* at `data/raw/resume/Resume.csv`
 and the Kaggle *LinkedIn Job Postings* (2023) files under `data/raw/linkedin/`. See [data/README.md](data/README.md).
 
-## What runs so far (Phases 1–5)
+## What runs so far (Phases 1–6)
 
 ```bash
 .venv/Scripts/python scripts/prepare_data.py                    # validate, clean, label, split -> data/processed/
@@ -38,6 +39,11 @@ and the Kaggle *LinkedIn Job Postings* (2023) files under `data/raw/linkedin/`. 
 .venv/Scripts/python scripts/train.py --run all                 # fine-tune both ablation runs (meant for a GPU)
 .venv/Scripts/python scripts/build_index.py --system finetuned  # System C index (System D reuses it)
 .venv/Scripts/python scripts/search.py --system finetuned_rerank --demo --show-stages   # top 50 -> cross-encoder -> top 10
+.venv/Scripts/python scripts/evaluate.py                      # all systems on the 484 test resumes, weak labels (secondary)
+.venv/Scripts/python scripts/create_labeling_pool.py          # blind pool of 40 test resumes x top 10 of each system
+.venv/Scripts/python scripts/create_labeling_pool.py --import data/labels/labeling_pool.csv --judge <initials>
+.venv/Scripts/python scripts/evaluate.py --judgments manual   # primary evaluation on your judgments
+.venv/Scripts/python scripts/run_ablation.py                  # random vs BM25 hard negatives
 .venv/Scripts/python -m pytest                                  # unit + integration tests
 ```
 
@@ -54,6 +60,26 @@ negatives can still be relevant jobs (false negatives).
 System D re-ranks the fine-tuned bi-encoder's top 50 with `cross-encoder/ms-marco-MiniLM-L-6-v2` and
 returns the top 10. Cross-encoder scores are raw logits, not probabilities. If the cross-encoder
 cannot be loaded, results are returned in bi-encoder order and clearly marked as a fallback.
+
+## Results so far (secondary, weak labels)
+
+Measured on 2026-11-28 by `scripts/evaluate.py` on all 484 held-out test resumes against the 10,000-job
+`labels-v1` corpus (CPU: Intel, 28 logical cores; Python 3.11.9). Relevance comes from the weak
+category → job-family labels, **not** from human judgments, so these numbers measure agreement with the
+weak labels. The primary evaluation uses manual judgments, which do not exist yet. Brackets are 95%
+paired-bootstrap intervals over resumes.
+
+| System | NDCG@10 | MRR | Recall@10 | Recall@50 | Mean latency |
+|---|---:|---:|---:|---:|---:|
+| BM25 | 0.439 [0.409, 0.469] | 0.690 [0.655, 0.724] | 0.011 | 0.042 | 5.9 ms |
+| Pretrained bi-encoder | 0.491 [0.459, 0.522] | 0.741 [0.707, 0.775] | 0.012 | 0.047 | 35.4 ms |
+| Fine-tuned bi-encoder | N/A (not yet run) | N/A (not yet run) | N/A (not yet run) | N/A (not yet run) | N/A (not yet run) |
+| Fine-tuned bi-encoder + cross-encoder | N/A (not yet run) | N/A (not yet run) | N/A (not yet run) | N/A (not yet run) | N/A (not yet run) |
+
+The pretrained bi-encoder beats BM25 by +0.052 NDCG@10 (paired interval [+0.028, +0.079]).
+Weak-label recall looks small because each test resume has on average 867 weakly relevant jobs: even a
+perfect ranking would reach only Recall@10 = 0.026 and Recall@50 = 0.125. MRR counts rel ≥ 1; NDCG uses
+gain 2^rel − 1. Latency is per query after 5 warm-up queries, excluding model loading.
 
 ## Full training on Colab (T4)
 

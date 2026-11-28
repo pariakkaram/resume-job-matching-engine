@@ -71,12 +71,12 @@ Signatures are contracts: later phases may add optional parameters but must not 
 | `src/training/validation.py` ✔ | 4 | Checkpoint selection: weak-label NDCG@10 on VAL resumes (D61) | `WeakLabelRetrievalEvaluator(queries, corpus, grades, k, gain)`; `build_validation_evaluator(data, validation_cfg)` |
 | `src/training/train_biencoder.py` ✔ | 4 | MNRL fine-tuning via `SentenceTransformerTrainer`; checkpoints; resume; config export | `pair_rows(pairs, n_negatives)`; `build_training_dataset(rows, data, n_negatives, label_offset=0) -> datasets.Dataset`; `masking_tables(...)`; `check_training_freeze(configs, data, unfreeze)`; `train(run_name, configs, force=False, unfreeze=False) -> TrainResult(run_name, run_dir, final_dir, skipped, meta)` |
 | `src/training/train_cross_encoder.py` | optional | Optional cross-encoder fine-tuning experiment (not implemented; `cross_encoder.finetune: false`) | `train(configs) -> Path` |
-| `src/evaluation/metrics.py` | 6 | Pure metric functions | `ndcg_at_k(ranked, rels, k, gain)`; `reciprocal_rank(ranked, rels, threshold)`; `recall_at_k(ranked, rels, k, threshold)` |
-| `src/evaluation/latency.py` | 6 | Per-stage timing with warm-up | `time_system(pipeline, texts, cfg) -> DataFrame` |
-| `src/evaluation/evaluate.py` | 6 | Run every system on the test resumes with one judgment set | `evaluate(systems, test_resumes, judgments, cfg) -> EvalResult` |
-| `src/evaluation/ablation.py` | 6 | Random vs hard negatives, same budget | `run_ablation(configs) -> DataFrame` |
-| `src/evaluation/labeling.py` | 6 | Blind pooled export; validate/import manual grades | `create_pool(...) -> (pool_df, key_df)`; `import_judgments(path) -> DataFrame` |
-| `src/evaluation/reports.py` | 6 | CSV, Markdown table, plots, config dump, report, bootstrap CIs | `write_reports(result, out_dir)`; `paired_bootstrap(per_query_a, per_query_b, cfg)` |
+| `src/evaluation/metrics.py` ✔ | 4 + 6 | Pure metric functions | `ndcg_at_k(ranked, rels, k, gain)`; `reciprocal_rank(ranked, rels, threshold=1, k=None)`; `recall_at_k(ranked, rels, k, threshold=1) -> float \| None` (None = no relevant judged job); `judged_at_k(ranked, rels, k)` |
+| `src/evaluation/latency.py` ✔ | 6 | Per-stage timing with warm-up, on the evaluation queries (D78) | `timed_search(pipeline, queries, latency_cfg, top_k_retrieve, top_k_final) -> (results, timings_df)`; `summarize_latency(timings, percentiles) -> {stage: {mean, p50, p95, n}}` |
+| `src/evaluation/evaluate.py` ✔ | 6 | Run every system on the TEST resumes with one judgment set; unbuilt systems are `not_run` (D76, D77, D80, D81) | `evaluate(configs, systems=None, judgments="weak"\|"manual", max_resumes=None, data=None, pipeline_factory=None, labels=None, title=None) -> EvalResult(judgments_kind, systems: [SystemOutcome], per_query, metrics, latency_raw, config, provisional, bootstrap)`; `held_out_resumes(data)`; `sample_resumes(resumes, n, seed)`; `weak_judgments(...)`; `manual_judgments(frame, data)` |
+| `src/evaluation/ablation.py` ✔ | 6 | Random vs hard negatives, same budget; each arm a System-C retriever with its own index (D83) | `run_ablation(configs, judgments="weak", max_resumes=None, data=None, pipeline_factory=None, build_missing=True) -> (EvalResult, table)`; `arm_configs(configs, run_name)`; `ablation_markdown(table, bootstrap, reference)` |
+| `src/evaluation/labeling.py` ✔ | 6 | Blind pooled export; validate/import manual grades (D82) | `create_pool(configs, data, pipeline_factory=None, allow_missing=False, force=False) -> summary`; `import_judgments(configs, data, graded_path, judge) -> summary`; `validate_graded(graded, pool)`; `parse_grade(value)`; `LabelingError` |
+| `src/evaluation/reports.py` ✔ | 6 | CSV, Markdown tables, plots, config dump, report, paired bootstrap CIs (D79) | `write_reports(result, out_dir, plots=True, ablation=None, ablation_md=None) -> {name: path}`; `paired_bootstrap(per_query, metrics, bootstrap_cfg, reference) -> DataFrame`; `add_bootstrap(result, cfg, reference)`; `results_table(result)`; `output_dir(eval_cfg, run_id)` |
 | `src/explainability/skills.py` | 7 | Vocabulary-based skill extraction | `SkillMatcher.from_config(cfg)`; `.extract(text) -> set[str]` |
 | `src/explainability/match_evidence.py` | 7 | Per-result evidence | `explain(resume_skills, job, ranked_job) -> MatchEvidence` |
 | `src/app/gradio_app.py` | 7 | UI only; calls `predict` | `predict(resume_text, system, show_stages) -> dict` (pure, unit-tested); `build_app(...) -> gr.Blocks` |
@@ -276,7 +276,8 @@ data/processed/                     # git-ignored; rebuilt by scripts/prepare_da
   data_report.json  data_report.md  manifest.json        # manifest written last
 data/processed_smoke/               # same layout, written by --smoke-test (D40)
 data/labels/                        # manual_judgments.csv is committed (IDs + grades only)
-  labeling_pool.csv  labeling_pool_key.csv  manual_judgments.csv  llm_judgments.csv
+  labeling_pool.csv  labeling_pool_resumes.csv  labeling_pool_key.csv  labeling_pool.meta.json
+  labeling_instructions.md  manual_judgments.csv (committed: IDs + grades only)  llm_judgments.csv
 artifacts/                          # git-ignored; root relocatable via RJM_ARTIFACTS_DIR (Drive in Colab)
   indexes/bm25/                     # weights.npz (sparse BM25 weights)  vocab.json  job_ids.json  meta.json
   indexes/<system>/                 # system ∈ {pretrained, finetuned}
@@ -289,7 +290,9 @@ artifacts/                          # git-ignored; root relocatable via RJM_ARTI
   models_smoke/  negatives_smoke/   # same layouts, written by --smoke-test
 results/                            # git-ignored; relocatable via RJM_RESULTS_DIR
   evaluation/<run_id>/              # run_id = YYYYMMDD-HHMMSS
-    metrics.csv  per_query.csv  results.md  ablation.md  config.json  report.md  plots/*.png
+    metrics.csv  per_query.csv  latency.csv  bootstrap.csv  results.md  config.json  report.md  plots/*.png
+  evaluation/<run_id>-ablation/     # the same files plus ablation.md and ablation.csv
+  evaluation_smoke/                 # smoke runs
 ```
 
 **Fingerprints**, recorded in each `meta.json` and checked on load:

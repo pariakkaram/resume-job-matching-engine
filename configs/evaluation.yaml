@@ -47,7 +47,8 @@ labeling:
   pool_depth: 10            # top-k pooled from each system; shuffled; system identity hidden
   systems: [bm25, pretrained, finetuned, finetuned_rerank]
   seed: 42
-  export_file: labels/labeling_pool.csv            # data-root relative
+  export_file: labels/labeling_pool.csv            # data-root relative; pairs to grade (git-ignored)
+  resumes_file: labels/labeling_pool_resumes.csv   # resume texts for the labeller (personal data; git-ignored)
   key_file: labels/labeling_pool_key.csv           # which system retrieved what; do NOT open while labelling
   import_file: labels/manual_judgments.csv
   llm_assist:
@@ -67,9 +68,15 @@ smoke_test:
   labeling:
     n_resumes: 5
     pool_depth: 3
+    export_file: labels_smoke/labeling_pool.csv
+    resumes_file: labels_smoke/labeling_pool_resumes.csv
+    key_file: labels_smoke/labeling_pool_key.csv
+    import_file: labels_smoke/manual_judgments.csv
   bootstrap:
     n_resamples: 50
   latency:
     warmup_runs: 1
   judgments:
     min_judged_resumes: 1
+  reports:
+    output_dir: evaluation_smoke   # never mix smoke outputs with real results
