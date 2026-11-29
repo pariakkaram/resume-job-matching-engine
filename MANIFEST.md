@@ -9,7 +9,9 @@ Every file in the repository and its status (spec §0.2, §19):
 | `tested` | executed or covered by passing tests |
 | `blocked` | cannot proceed (reason given) |
 
-Last updated: **Phase 8 (testing, integration and Colab)** (2026-11-29). Test run: `pytest` gives **270 passed, 0 skipped**, including every integration test on the real data, MiniLM, the real cross-encoder and the real System D with the Colab-trained model (Python 3.11.9, Windows, CPU).
+Last updated: **Phase 9 (final audit and delivery)** (2026-11-29). Test run: `pytest` gives **277 passed, 0 skipped**, including every integration test on the real data, MiniLM, the real cross-encoder and the real System D with the Colab-trained model (Python 3.11.9, Windows, CPU).
+
+Phase 9 status: the final audit is in `docs/FINAL_AUDIT.md`. Every spec requirement is implemented. The **primary evaluation is open**: the blind labelling pool was exported on the full data (1,076 pairs, 40 test resumes) but has not been graded. Code licence: MIT (D99). Dataset licences were verified from Kaggle's API (Resume CC0 1.0, LinkedIn CC BY-SA 4.0). Phase 9 also added `scipy` to `pyproject.toml`, `tests/test_docs.py` and two real screenshots.
 
 Phase 8 execution status: the **full CLI chain ran end to end on the smoke subset** in one command (`scripts/smoke_pipeline.py`, CPU, about 2.5 min): all 12 steps from raw-file validation to the app check passed, rebuilding every smoke artifact (`results/smoke_pipeline/20261129-095819/`, logs contain no resume text). It found one integration bug, fixed: on Windows, scripts crashed printing `−`/`→` when their output was piped (D95). On the full data, `launch_demo.py --check` answered with all four systems (System D 1,311 ms, no fallback), and the real-data integration tests are part of the test run. `prepare_data` on the full raw data could **not** run (no `job_skills.csv` on this laptop, D86); the smoke subset was built without it. `notebooks/colab_full_pipeline.ipynb` **ran end to end on Colab in smoke mode** (2026-11-29, commit `7fa3455`, `SMOKE_TEST = True`, from the raw files on Drive): evaluation and ablation reports were written for all four systems and both arms (no N/A), and the export zip was written (168 MB, 60 files). The full-data mode of this notebook has not been run; its training steps are the ones `colab_train.ipynb` ran.
 
@@ -44,12 +46,14 @@ either value changes, unless run with `--unfreeze`; see `CLAUDE.md` for the appr
 | `PROJECT_SPEC.md` | provided | – | Source of truth (written by the user) |
 | `CLAUDE.md` | implemented | 3 | Working rules, including the approval rule for labels/sampler/corpus changes |
 | `MANIFEST.md` | implemented | 2 | This file; updated every phase |
-| `README.md` | implemented | 2 → 9 | Short status page for now, with Colab training and copy-back instructions; full 24-section README in Phase 9 |
-| `LICENSE` | planned | 9 | Chosen after the dataset and model licences are verified (audit §6) |
+| `README.md` | tested | 2 → 9 | Full 24-section README (spec §16) with Mermaid diagram, measured weak-label results, real screenshots; sections, links and commands checked by `tests/test_docs.py` |
+| `LICENSE` | implemented | 9 | MIT for the code only; lists the data and model licences it does not cover (D99) |
+| `docs/FINAL_AUDIT.md` | done | 9 | Requirement-to-implementation table (R1–R30), spec §20 acceptance criteria, execution status, Phase 9 consistency checks |
+| `docs/images/app_home.png`, `docs/images/app_results.png` | done | 9 | Real captures with headless Edge: the live app, and a System D answer for the synthetic demo resume rendered by `render_html` (D100) |
 | `.gitignore` | tested | 2 | Checked with `git check-ignore`: raw data, processed data, artifacts, results, secrets |
 | `.env.example` | planned (optional) | – | Only needed for the optional LLM-assisted labelling, which is not implemented (D84); the core needs no keys |
 | `requirements.txt` | tested | 2 | Exact versions installed in `.venv` and used for the test run; torch comes from the CPU index |
-| `pyproject.toml` | tested | 2 | Metadata validated by a dry-run editable install; pytest config (markers, paths) used by the test run |
+| `pyproject.toml` | tested | 2 → 9 | Metadata validated by a dry-run editable install; pytest config (markers, paths) used by the test run. Phase 9: `scipy` added to the ranges, `license = "MIT"` (setuptools ≥ 77) |
 
 ## Configs
 
@@ -68,9 +72,9 @@ either value changes, unless run with `--unfreeze`; see `CLAUDE.md` for the appr
 |---|---|---|---|
 | `docs/PHASE1_AUDIT.md` | done | 1 | Requirements checklist, data findings, risks |
 | `docs/ARCHITECTURE.md` | implemented | 2 → 8 | Module contracts, schemas, protocols, artifact layout. Updated for Phase 4 (training modules, pair-file columns, model/negatives layout, ablation must report the fallback count), Phase 5 (re-ranker, pipeline API, `fallback_reason`) and Phase 6 (evaluation API, labelling files, report outputs) and Phase 7 (explainability and app API) |
-| `docs/DECISIONS.md` | implemented | 2 → 8 | D1–D17, D47–D57, D58–D65 (Phase 4) and D66–D71 (Phase 5) accepted; D18–D46, D72–D75 (Colab notebook) D76–D88 (Phase 6), D89–D94 (Phase 7) and D95–D98 (Phase 8) proposed |
+| `docs/DECISIONS.md` | implemented | 2 → 9 | D1–D17, D47–D57, D58–D65 (Phase 4) and D66–D71 (Phase 5) accepted; D18–D46, D72–D75 (Colab notebook) D76–D88 (Phase 6), D89–D94 (Phase 7), D95–D98 (Phase 8) and D99–D100 (Phase 9) proposed |
 | `docs/LABEL_MAPPING_REVIEW.md` | tested | 2 → 3 | Regenerated for labels.yaml v3 by `scripts/review_label_mapping.py` |
-| `data/README.md` | implemented | 3 | Sources, versions, licence status (unverified), processing steps, measured statistics, privacy |
+| `data/README.md` | implemented | 3 → 9 | Sources, versions, licences (verified 2026-11-29: CC0 1.0 and CC BY-SA 4.0), processing steps, measured statistics, privacy |
 
 ## Source (`src/`)
 
@@ -157,6 +161,7 @@ either value changes, unless run with `--unfreeze`; see `CLAUDE.md` for the appr
 | `tests/test_pipeline.py` | tested | 3 → 7 | 14 tests: synthetic end-to-end, restart/stale-index handling, empty input; real-data integration for bm25 and pretrained. Phase 5: System D now fails on a missing model before loading the cross-encoder |
 | `tests/test_reranker.py` | tested | 5 | *Not in the spec tree* (D71). 12 tests: re-rank order, raw scores and ties; unavailable model; System D vs System C candidates; fallback on load and scoring failures; ID errors never hidden; `fallback: error`; top-k caps; finished-training and fingerprint checks; portable index after moving the artifacts root; ranking validation; real cross-encoder (integration); real System D (integration; uses the configured storage roots, D74; skipped until the full model exists) |
 | `tests/test_utils.py` | tested | 3 → 8 | *Not in the spec tree* (D39). 5 tests; Phase 8: UTF-8 console on a cp1252 stream, and every script calls it |
+| `tests/test_docs.py` | tested | 9 | *Not in the spec tree.* 7 tests: every `scripts/*.py` flag and `--system` value in README, data/README, ARCHITECTURE and MANIFEST exists; README links resolve; README has sections 1–24 |
 | `tests/test_notebooks.py` | tested | 8 | *Not in the spec tree.* 8 tests: notebooks have no outputs and parse; every script and flag they call exists; they never pass `--force`/`--unfreeze`; the smoke pipeline covers CLI steps 1–15 with real flags |
 | `tests/test_freeze.py` | tested | 3 | *Not in the spec tree* (D56). 9 tests: FROZEN.json matches labels.yaml and the processed corpus (integration), enforcement in `prepare_data` |
 

@@ -1,0 +1,35 @@
+MIT License
+
+Copyright (c) 2026 pari
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+This license covers the source code in this repository only. It does not cover
+the datasets, the trained model weights, or third-party models, which keep their
+own terms (see README "Citation and licensing" and data/README.md):
+
+- Kaggle "Resume Dataset" (snehaanbhawal/resume-dataset): CC0 1.0. The resumes
+  were scraped from a public resume site and contain personal information; they
+  are not redistributed here.
+- Kaggle "LinkedIn Job Postings" (arshkon/linkedin-job-postings): CC BY-SA 4.0.
+  Postings originate from LinkedIn, whose terms also apply; not redistributed here.
+- sentence-transformers/all-MiniLM-L6-v2 and cross-encoder/ms-marco-MiniLM-L-6-v2:
+  Apache-2.0 (the cross-encoder was trained on MS MARCO, which has its own terms).

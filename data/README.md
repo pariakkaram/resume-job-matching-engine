@@ -1,7 +1,7 @@
 # Data
 
 The datasets are **not** in this repository. They contain personal information (resumes) and
-third-party content (LinkedIn postings) whose redistribution terms have not been verified, so
+third-party content (LinkedIn postings, CC BY-SA 4.0 on Kaggle) that this project does not redistribute, so
 `data/raw/` and every generated folder are git-ignored. This page records what the project expects,
 how the data is processed, and what the processing produced on the files used during development.
 
@@ -9,8 +9,8 @@ how the data is processed, and what the processing produced on the files used du
 
 | Dataset | Expected files | Version used | Licence / permitted use |
 |---|---|---|---|
-| Kaggle **Resume Dataset** (about 2,400 resumes in 24 categories) | `data/raw/resume/Resume.csv` (columns `ID`, `Resume_str`, `Resume_html`, `Category`) | 2,484 rows, 56.3 MB | **Not yet verified.** Check the licence shown on the Kaggle page. The resumes appear to be scraped from a public resume site and contain names, employers and places. Use them only for research and portfolio work, and never republish them or long excerpts. |
-| Kaggle **LinkedIn Job Postings** | `data/raw/linkedin/job_postings.csv` (required); `companies.csv`, `job_skills.csv` (optional lookups) | 2023 snapshot (27-column schema): 15,886 postings, 64.2 MB | **Not yet verified.** Check the licence shown on the Kaggle page. The content is scraped from LinkedIn, whose terms restrict scraping and redistribution. |
+| Kaggle **Resume Dataset** (about 2,400 resumes in 24 categories) | `data/raw/resume/Resume.csv` (columns `ID`, `Resume_str`, `Resume_html`, `Category`) | 2,484 rows, 56.3 MB | **CC0 1.0** (Kaggle `snehaanbhawal/resume-dataset`, licence read from Kaggle's dataset API on 2026-11-29). The resumes were scraped from a public resume site (LiveCareer, per the dataset description) and contain names, employers and places, so this project still never republishes them or long excerpts. |
+| Kaggle **LinkedIn Job Postings** | `data/raw/linkedin/job_postings.csv` (required); `companies.csv`, `job_skills.csv` (optional lookups) | 2023 snapshot (27-column schema): 15,886 postings, 64.2 MB | **CC BY-SA 4.0** (Kaggle `arshkon/linkedin-job-postings`, licence read from Kaggle's dataset API on 2026-11-29; the dataset has since been updated to 2023–2024). ShareAlike applies to redistributed data; this repository redistributes none. The postings come from LinkedIn, whose terms also apply. |
 
 Other files in the LinkedIn download (`benefits.csv`, `employee_counts.csv`, `company_industries.csv`,
 `company_specialities.csv`, `job_industries.csv`) are not used. The lookups that would name the
