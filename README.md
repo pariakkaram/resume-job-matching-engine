@@ -4,8 +4,8 @@ Two-stage neural retrieval: given a resume, retrieve the top 50 jobs with a cont
 fine-tuned bi-encoder over a FAISS index, re-rank them with a cross-encoder, and return the
 top 10 with matched-skill evidence. Evaluated against BM25 and a pretrained bi-encoder.
 
-> **Status: under construction (Phase 6 of 9 complete).** Training (on a Colab T4), cross-encoder
-> re-ranking and the evaluation framework are in place, and all four systems and the ablation have measured
+> **Status: under construction (Phase 7 of 9 complete).** Training (on a Colab T4), cross-encoder
+> re-ranking, the evaluation framework and a Gradio demo with skill evidence are in place, and all four systems and the ablation have measured
 > weak-label results. Manual judgments (the primary evaluation) do not exist yet. This README will be completed in Phase 9. Until then:
 >
 > - [PROJECT_SPEC.md](PROJECT_SPEC.md): requirements
@@ -29,7 +29,7 @@ python -m venv .venv
 The datasets are not included. Place the Kaggle *Resume Dataset* at `data/raw/resume/Resume.csv`
 and the Kaggle *LinkedIn Job Postings* (2023) files under `data/raw/linkedin/`. See [data/README.md](data/README.md).
 
-## What runs so far (Phases 1–6)
+## What runs so far (Phases 1–7)
 
 ```bash
 .venv/Scripts/python scripts/prepare_data.py                    # validate, clean, label, split -> data/processed/
@@ -44,6 +44,7 @@ and the Kaggle *LinkedIn Job Postings* (2023) files under `data/raw/linkedin/`. 
 .venv/Scripts/python scripts/create_labeling_pool.py --import data/labels/labeling_pool.csv --judge <initials>
 .venv/Scripts/python scripts/evaluate.py --judgments manual   # primary evaluation on your judgments
 .venv/Scripts/python scripts/run_ablation.py                  # random vs BM25 hard negatives
+.venv/Scripts/python scripts/launch_demo.py                   # Gradio app at http://127.0.0.1:7860 (add --preload to load every system first)
 .venv/Scripts/python -m pytest                                  # unit + integration tests
 ```
 

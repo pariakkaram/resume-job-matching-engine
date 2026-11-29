@@ -9,7 +9,9 @@ Every file in the repository and its status (spec §0.2, §19):
 | `tested` | executed or covered by passing tests |
 | `blocked` | cannot proceed (reason given) |
 
-Last updated: **Phase 6 (evaluation), after full training** (2026-11-29). Test run: `pytest` gives **225 passed, 0 skipped**, including every integration test on the real data, MiniLM, the real cross-encoder and the real System D with the Colab-trained model (Python 3.11.9, Windows, CPU).
+Last updated: **Phase 7 (explainability and demo app)** (2026-11-29). Test run: `pytest` gives **260 passed, 0 skipped**, including every integration test on the real data, MiniLM, the real cross-encoder and the real System D with the Colab-trained model (Python 3.11.9, Windows, CPU).
+
+Phase 7 execution status: the Gradio app **ran on the full data** in a browser (`scripts/launch_demo.py --preload`, CPU, every system loaded). The synthetic demo resume returned a top 10 with skill evidence from the fine-tuned bi-encoder (49 ms) and from System D (1,372 ms, no fallback), the stage-1 table showed with the toggle on, and an empty box gave a message instead of results. The server log contained no resume text.
 
 Full training status: **both bi-encoder runs trained on a Colab T4** (2026-11-29, notebook at commit `cba7a72`): 435 steps (1 epoch) each; `biencoder_hard` best val NDCG@10 0.7622 (549 s), `biencoder_random` 0.7576 (525 s); best checkpoint = the last one (step 435) for both. The notebook used the uploaded `data/processed/` and passed the labels-v1 freeze check on the loaded corpus. Its System D test ran and passed on Colab. The export zip was installed into `artifacts/` on the laptop; Colab's negatives are row-for-row identical to the ones mined on the laptop.
 
@@ -53,7 +55,7 @@ either value changes, unless run with `--unfreeze`; see `CLAUDE.md` for the appr
 |---|---|---|---|
 | `configs/data.yaml` | tested | 2 → 3 | Used by the full and smoke runs of `prepare_data.py`. Smoke output goes to `data/processed_smoke/` |
 | `configs/labels.yaml` | tested, **approved 2026-10-26** | 2 → 3 | Version 3: 41 job families, 24-category mapping (AGRICULTURE excluded). Review changes D47–D55. Smoke override: support threshold 1 |
-| `configs/skills.yaml` | implemented | 2 → 7 | 185 skills with aliases and matching rules; loaded by the config tests, used in Phase 7 |
+| `configs/skills.yaml` | implemented | 2 → 7 | 185 skills with aliases and matching rules; used by `SkillMatcher` (Phase 7) |
 | `configs/training.yaml` | tested | 2 → 4 | Used by the full mining run and both smoke training runs. Phase 4 added `validation`, `trainer.eval_on_start`, and smoke output folders with a 1-epoch smoke run (D64) |
 | `configs/retrieval.yaml` | tested | 2 → 5 | Used to build the BM25, pretrained and (smoke) fine-tuned indexes. Smoke indexes go to `artifacts/indexes_smoke/`; smoke System C loads `models_smoke/biencoder_hard/final` |
 | `configs/evaluation.yaml` | tested | 2 → 6 | Used by every Phase 6 run. Phase 6 added `labeling.resumes_file` and smoke output folders (`labels_smoke/`, `results/evaluation_smoke/`) |
@@ -63,8 +65,8 @@ either value changes, unless run with `--unfreeze`; see `CLAUDE.md` for the appr
 | File | Status | Phase | Notes |
 |---|---|---|---|
 | `docs/PHASE1_AUDIT.md` | done | 1 | Requirements checklist, data findings, risks |
-| `docs/ARCHITECTURE.md` | implemented | 2 → 6 | Module contracts, schemas, protocols, artifact layout. Updated for Phase 4 (training modules, pair-file columns, model/negatives layout, ablation must report the fallback count), Phase 5 (re-ranker, pipeline API, `fallback_reason`) and Phase 6 (evaluation API, labelling files, report outputs) |
-| `docs/DECISIONS.md` | implemented | 2 → 6 | D1–D17, D47–D57, D58–D65 (Phase 4) and D66–D71 (Phase 5) accepted; D18–D46, D72–D75 (Colab notebook) and D76–D88 (Phase 6) proposed |
+| `docs/ARCHITECTURE.md` | implemented | 2 → 7 | Module contracts, schemas, protocols, artifact layout. Updated for Phase 4 (training modules, pair-file columns, model/negatives layout, ablation must report the fallback count), Phase 5 (re-ranker, pipeline API, `fallback_reason`) and Phase 6 (evaluation API, labelling files, report outputs) and Phase 7 (explainability and app API) |
+| `docs/DECISIONS.md` | implemented | 2 → 7 | D1–D17, D47–D57, D58–D65 (Phase 4) and D66–D71 (Phase 5) accepted; D18–D46, D72–D75 (Colab notebook) D76–D88 (Phase 6) and D89–D94 (Phase 7) proposed |
 | `docs/LABEL_MAPPING_REVIEW.md` | tested | 2 → 3 | Regenerated for labels.yaml v3 by `scripts/review_label_mapping.py` |
 | `data/README.md` | implemented | 3 | Sources, versions, licence status (unverified), processing steps, measured statistics, privacy |
 
@@ -105,11 +107,11 @@ either value changes, unless run with `--unfreeze`; see `CLAUDE.md` for the appr
 | `src/evaluation/ablation.py` | tested | 6 | Each training run evaluated as a System-C retriever with its own index (D83); the table reports negative sources incl. the 344 `random_fallback` pairs, best val NDCG@10 and the paired hard − random difference. Ran on smoke (both arms) and the full data (arms not run yet) |
 | `src/evaluation/labeling.py` | tested | 6 | Blind pooled export (pool, resume texts, key, meta, instructions) and validated import into `manual_judgments.csv` (D82). Round trip checked on the smoke pool |
 | `src/evaluation/reports.py` | tested | 6 | Metrics/per-query/latency/bootstrap CSVs, Markdown tables (N/A for systems not run), plots, config.json, auto report; paired bootstrap (D79) |
-| `src/explainability/__init__.py` | planned | 7 | |
-| `src/explainability/skills.py` | planned | 7 | |
-| `src/explainability/match_evidence.py` | planned | 7 | |
-| `src/app/__init__.py` | planned | 7 | |
-| `src/app/gradio_app.py` | planned | 7 | |
+| `src/explainability/__init__.py` | implemented | 7 | |
+| `src/explainability/skills.py` | tested | 7 | `SkillMatcher`: one regex per case mode over `skills.yaml`, NFKC + separator folding, longest match wins, short terms case-sensitive; vocabulary errors raise `ConfigError` (D89). About 12 ms per job text |
+| `src/explainability/match_evidence.py` | tested | 7 | `MatchEvidence` and `explain`: matched/missing skills, skill overlap (D90), score names, plain-language explanation, snippet; fallback labelled |
+| `src/app/__init__.py` | implemented | 7 | |
+| `src/app/gradio_app.py` | tested | 7 | `MatchingService` (lazy cached pipelines, D91), pure `predict`, escaped `render_html`, `build_app`; synthetic demo resume (D93). Checked in a browser on the full data |
 | `src/utils/__init__.py` | implemented | 3 | |
 | `src/utils/logging_utils.py` | tested | 3 | Logger setup; `describe_text` (never logs content) |
 | `src/utils/reproducibility.py` | tested | 3 | Seeds, atomic writes, fingerprints, environment info |
@@ -127,7 +129,7 @@ either value changes, unless run with `--unfreeze`; see `CLAUDE.md` for the appr
 | `scripts/create_labeling_pool.py` | tested | 6 | CLI step 11: export (`--allow-missing`, `--force`) and `--import <file> --judge <name>`. Ran in smoke mode (export + import) |
 | `scripts/evaluate.py` | tested | 6 | CLI steps 10, 12, 14: `--judgments weak\|manual`, `--systems`, `--max-resumes`, `--run-id`, `--smoke-test`, `--unfreeze`. Ran on the full data and in smoke mode |
 | `scripts/run_ablation.py` | tested | 6 | CLI step 13; builds missing arm indexes unless `--no-build`. Ran on the full data and in smoke mode |
-| `scripts/launch_demo.py` | planned | 7 | CLI step 15 |
+| `scripts/launch_demo.py` | tested | 7 | CLI step 15. `--host/--port/--share/--default-system/--preload/--smoke-test`; one request at a time; analytics and flagging off (D92) |
 
 ## Tests
 
@@ -147,7 +149,8 @@ either value changes, unless run with `--unfreeze`; see `CLAUDE.md` for the appr
 | `tests/test_training.py` | tested | 4 | *Not in the spec tree* (D65). 13 tests: positive-pair validation, incomplete-checkpoint skipping, val-only evaluator, masked loss (mask, reference value, equality with plain MNRL), dataset and masking tables, end-to-end training with train/val/test isolation, resume and changed-input refusal, freeze enforcement |
 | `tests/test_evaluation.py` | tested | 6 | 14 tests: weak evaluation on synthetic data (test resumes only, not-run systems), per-query metrics vs a direct recomputation, recall ceiling, stratified sampling, manual judgments (test-only, provisional, missing file), warm-up/repeat latency, seeded paired bootstrap, report files with N/A cells, ablation (untrained arms, per-arm pipelines, index dirs) |
 | `tests/test_labeling.py` | tested | 6 | 9 tests: pool needs every system unless allowed, blind and keyed, test resumes only, deterministic; import validation (grades, edited IDs, unknown/duplicate pairs, train resumes), merge and replace, no overwrite of a graded pool |
-| `tests/test_skill_matching.py` | planned | 7 | |
+| `tests/test_skill_matching.py` | tested | 7 | 23 tests: the documented matching rules (case, boundaries, aliases, longest match, separators, NFKC), spans, vocabulary errors, `case_sensitive`, evidence and explanations (no-skill jobs, BM25, fallback) |
+| `tests/test_app.py` | tested | 7 | *Not in the spec tree.* 12 tests: `predict` over the real pipeline on synthetic data (top k with evidence, stage-1 view, empty input, unbuilt/unknown systems, cached pipelines, fallback banner), HTML escaping, demo label, `build_app`, missing processed data |
 | `tests/test_pipeline.py` | tested | 3 → 7 | 14 tests: synthetic end-to-end, restart/stale-index handling, empty input; real-data integration for bm25 and pretrained. Phase 5: System D now fails on a missing model before loading the cross-encoder |
 | `tests/test_reranker.py` | tested | 5 | *Not in the spec tree* (D71). 12 tests: re-rank order, raw scores and ties; unavailable model; System D vs System C candidates; fallback on load and scoring failures; ID errors never hidden; `fallback: error`; top-k caps; finished-training and fingerprint checks; portable index after moving the artifacts root; ranking validation; real cross-encoder (integration); real System D (integration; uses the configured storage roots, D74; skipped until the full model exists) |
 | `tests/test_utils.py` | tested | 3 | *Not in the spec tree* (D39). 4 tests |
