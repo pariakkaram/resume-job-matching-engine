@@ -33,6 +33,21 @@ def get_logger(name: str) -> logging.Logger:
     return logging.getLogger(name if name.startswith("src") else f"src.{name}")
 
 
+def use_utf8_console() -> None:
+    """Make stdout/stderr write UTF-8 so reports with symbols (−, →, —) print anywhere.
+
+    On Windows, output piped to a file or another process defaults to the legacy code page (cp1252),
+    where printing such a character raises UnicodeEncodeError. Every script calls this at start-up.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        encoding = (getattr(stream, "encoding", None) or "").lower().replace("-", "").replace("_", "")
+        if encoding != "utf8" and hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (ValueError, OSError, AttributeError):  # e.g. a stream that was already read/closed
+                pass
+
+
 def describe_text(text: str | None) -> str:
     """Summarise a text for logs without revealing it: length in characters/words and a short hash."""
     if text is None:

@@ -9,7 +9,9 @@ Every file in the repository and its status (spec §0.2, §19):
 | `tested` | executed or covered by passing tests |
 | `blocked` | cannot proceed (reason given) |
 
-Last updated: **Phase 7 (explainability and demo app)** (2026-11-29). Test run: `pytest` gives **260 passed, 0 skipped**, including every integration test on the real data, MiniLM, the real cross-encoder and the real System D with the Colab-trained model (Python 3.11.9, Windows, CPU).
+Last updated: **Phase 8 (testing, integration and Colab)** (2026-11-29). Test run: `pytest` gives **270 passed, 0 skipped**, including every integration test on the real data, MiniLM, the real cross-encoder and the real System D with the Colab-trained model (Python 3.11.9, Windows, CPU).
+
+Phase 8 execution status: the **full CLI chain ran end to end on the smoke subset** in one command (`scripts/smoke_pipeline.py`, CPU, about 2.5 min): all 12 steps from raw-file validation to the app check passed, rebuilding every smoke artifact (`results/smoke_pipeline/20261129-095819/`, logs contain no resume text). It found one integration bug, fixed: on Windows, scripts crashed printing `−`/`→` when their output was piped (D95). On the full data, `launch_demo.py --check` answered with all four systems (System D 1,311 ms, no fallback), and the real-data integration tests are part of the test run. `prepare_data` on the full raw data could **not** run (no `job_skills.csv` on this laptop, D86); the smoke subset was built without it. `notebooks/colab_full_pipeline.ipynb` is written but **not executed** on Colab (checked locally: every cell parses, script names and flags exist, no `--force`/`--unfreeze`).
 
 Phase 7 execution status: the Gradio app **ran on the full data** in a browser (`scripts/launch_demo.py --preload`, CPU, every system loaded). The synthetic demo resume returned a top 10 with skill evidence from the fine-tuned bi-encoder (49 ms) and from System D (1,372 ms, no fallback), the stage-1 table showed with the toggle on, and an empty box gave a message instead of results. The server log contained no resume text.
 
@@ -65,8 +67,8 @@ either value changes, unless run with `--unfreeze`; see `CLAUDE.md` for the appr
 | File | Status | Phase | Notes |
 |---|---|---|---|
 | `docs/PHASE1_AUDIT.md` | done | 1 | Requirements checklist, data findings, risks |
-| `docs/ARCHITECTURE.md` | implemented | 2 → 7 | Module contracts, schemas, protocols, artifact layout. Updated for Phase 4 (training modules, pair-file columns, model/negatives layout, ablation must report the fallback count), Phase 5 (re-ranker, pipeline API, `fallback_reason`) and Phase 6 (evaluation API, labelling files, report outputs) and Phase 7 (explainability and app API) |
-| `docs/DECISIONS.md` | implemented | 2 → 7 | D1–D17, D47–D57, D58–D65 (Phase 4) and D66–D71 (Phase 5) accepted; D18–D46, D72–D75 (Colab notebook) D76–D88 (Phase 6) and D89–D94 (Phase 7) proposed |
+| `docs/ARCHITECTURE.md` | implemented | 2 → 8 | Module contracts, schemas, protocols, artifact layout. Updated for Phase 4 (training modules, pair-file columns, model/negatives layout, ablation must report the fallback count), Phase 5 (re-ranker, pipeline API, `fallback_reason`) and Phase 6 (evaluation API, labelling files, report outputs) and Phase 7 (explainability and app API) |
+| `docs/DECISIONS.md` | implemented | 2 → 8 | D1–D17, D47–D57, D58–D65 (Phase 4) and D66–D71 (Phase 5) accepted; D18–D46, D72–D75 (Colab notebook) D76–D88 (Phase 6), D89–D94 (Phase 7) and D95–D98 (Phase 8) proposed |
 | `docs/LABEL_MAPPING_REVIEW.md` | tested | 2 → 3 | Regenerated for labels.yaml v3 by `scripts/review_label_mapping.py` |
 | `data/README.md` | implemented | 3 | Sources, versions, licence status (unverified), processing steps, measured statistics, privacy |
 
@@ -113,7 +115,7 @@ either value changes, unless run with `--unfreeze`; see `CLAUDE.md` for the appr
 | `src/app/__init__.py` | implemented | 7 | |
 | `src/app/gradio_app.py` | tested | 7 | `MatchingService` (lazy cached pipelines, D91), pure `predict`, escaped `render_html`, `build_app`; synthetic demo resume (D93). Checked in a browser on the full data |
 | `src/utils/__init__.py` | implemented | 3 | |
-| `src/utils/logging_utils.py` | tested | 3 | Logger setup; `describe_text` (never logs content) |
+| `src/utils/logging_utils.py` | tested | 3 → 8 | Logger setup; `describe_text` (never logs content). Phase 8: `use_utf8_console`, called by every script (D95) |
 | `src/utils/reproducibility.py` | tested | 3 | Seeds, atomic writes, fingerprints, environment info |
 
 ## Scripts
@@ -129,7 +131,8 @@ either value changes, unless run with `--unfreeze`; see `CLAUDE.md` for the appr
 | `scripts/create_labeling_pool.py` | tested | 6 | CLI step 11: export (`--allow-missing`, `--force`) and `--import <file> --judge <name>`. Ran in smoke mode (export + import) |
 | `scripts/evaluate.py` | tested | 6 | CLI steps 10, 12, 14: `--judgments weak\|manual`, `--systems`, `--max-resumes`, `--run-id`, `--smoke-test`, `--unfreeze`. Ran on the full data and in smoke mode |
 | `scripts/run_ablation.py` | tested | 6 | CLI step 13; builds missing arm indexes unless `--no-build`. Ran on the full data and in smoke mode |
-| `scripts/launch_demo.py` | tested | 7 | CLI step 15. `--host/--port/--share/--default-system/--preload/--smoke-test`; one request at a time; analytics and flagging off (D92) |
+| `scripts/launch_demo.py` | tested | 7 → 8 | CLI step 15. `--host/--port/--share/--default-system/--preload/--smoke-test`; one request at a time; analytics and flagging off (D92). Phase 8: `--check` answers the demo resume with every system and exits (ran on smoke and full data) |
+| `scripts/smoke_pipeline.py` | tested | 8 | *Not in the spec tree.* Runs CLI steps 1–15 in order with `--smoke-test` (`--reuse`, `--from`, `--only`), one subprocess per step, logs to `results/smoke_pipeline/<run_id>/`, stops at the first failure; also fails on a System D fallback or a not-run system (D95) |
 
 ## Tests
 
@@ -153,19 +156,20 @@ either value changes, unless run with `--unfreeze`; see `CLAUDE.md` for the appr
 | `tests/test_app.py` | tested | 7 | *Not in the spec tree.* 12 tests: `predict` over the real pipeline on synthetic data (top k with evidence, stage-1 view, empty input, unbuilt/unknown systems, cached pipelines, fallback banner), HTML escaping, demo label, `build_app`, missing processed data |
 | `tests/test_pipeline.py` | tested | 3 → 7 | 14 tests: synthetic end-to-end, restart/stale-index handling, empty input; real-data integration for bm25 and pretrained. Phase 5: System D now fails on a missing model before loading the cross-encoder |
 | `tests/test_reranker.py` | tested | 5 | *Not in the spec tree* (D71). 12 tests: re-rank order, raw scores and ties; unavailable model; System D vs System C candidates; fallback on load and scoring failures; ID errors never hidden; `fallback: error`; top-k caps; finished-training and fingerprint checks; portable index after moving the artifacts root; ranking validation; real cross-encoder (integration); real System D (integration; uses the configured storage roots, D74; skipped until the full model exists) |
-| `tests/test_utils.py` | tested | 3 | *Not in the spec tree* (D39). 4 tests |
+| `tests/test_utils.py` | tested | 3 → 8 | *Not in the spec tree* (D39). 5 tests; Phase 8: UTF-8 console on a cp1252 stream, and every script calls it |
+| `tests/test_notebooks.py` | tested | 8 | *Not in the spec tree.* 8 tests: notebooks have no outputs and parse; every script and flag they call exists; they never pass `--force`/`--unfreeze`; the smoke pipeline covers CLI steps 1–15 with real flags |
 | `tests/test_freeze.py` | tested | 3 | *Not in the spec tree* (D56). 9 tests: FROZEN.json matches labels.yaml and the processed corpus (integration), enforcement in `prepare_data` |
 
 ## Notebooks
 
 | File | Status | Phase | Notes |
 |---|---|---|---|
-| `notebooks/01_data_exploration.ipynb` | planned (optional) | 8 | Not created in Phase 3: `data_report.md` and `LABEL_MAPPING_REVIEW.md` cover exploration. Will be added in Phase 8 only if useful |
-| `notebooks/02_baseline_retrieval.ipynb` | planned (optional) | 8 | Same |
-| `notebooks/03_biencoder_training.ipynb` | planned (optional) | 8 | Not created in Phase 4: training runs through `scripts/train.py`; the Colab notebook (Phase 8) calls it |
+| `notebooks/01_data_exploration.ipynb` | not created (optional) | 8 | `data_report.md` and `LABEL_MAPPING_REVIEW.md` cover exploration (D97) |
+| `notebooks/02_baseline_retrieval.ipynb` | not created (optional) | 8 | `scripts/search.py` and the evaluation reports cover it (D97) |
+| `notebooks/03_biencoder_training.ipynb` | not created (optional) | 8 | Training runs through `scripts/train.py`; both Colab notebooks call it (D97) |
 | `notebooks/04_evaluation_and_ablation.ipynb` | not created (optional) | 6 | The scripts are the primary implementation (spec §12); `colab_full_pipeline.ipynb` (Phase 8) will call `evaluate.py` and `run_ablation.py` (D85) |
 | `notebooks/colab_train.ipynb` | tested (executed on Colab, 2026-11-29) | 4–5 → 8 | *Not in the spec tree.* Full training on a Colab T4: GPU check, Drive (`MyDrive/rjm/`), clone with optional `GITHUB_TOKEN` secret, venv install that keeps Colab's torch (D72), prepare_data, labels-v1 freeze check, mining, both runs, fine-tuned index, System D demo and test (a skip counts as failure), saved-paths summary, optional export zip. Rerun-safe. Generated as plain-Python cells |
-| `notebooks/colab_full_pipeline.ipynb` | planned | 8 | Required; will extend `colab_train.ipynb` with evaluation, ablation and the demo |
+| `notebooks/colab_full_pipeline.ipynb` | implemented (not executed on Colab) | 8 | Spec §14. Reuses `colab_train.ipynb`'s tested cells; adds `SMOKE_TEST` (CPU-friendly), hardware detection (training skipped on CPU for the full data), validation, baseline indexes, evaluation and ablation, optional labelling pool, demo check and optional public link, export zip with results (D96) |
 
 ## Data and artifact directories
 

@@ -126,3 +126,17 @@ def test_service_requires_processed_data(synthetic_env):
     configs, _ = synthetic_env  # prepare_data not run
     with pytest.raises(MissingArtifactError):
         MatchingService({**configs, "skills": load_config("skills")})
+
+
+def test_launch_demo_check_answers_with_every_system_without_serving(service, capsys):
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "scripts" / "launch_demo.py"
+    spec = importlib.util.spec_from_file_location("launch_demo", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.check(service, systems=("bm25", "pretrained")) == 0
+    assert module.check(service, systems=("bm25", "finetuned")) == 1  # no trained model in the synthetic world
+    out = capsys.readouterr().out
+    assert "bm25: ok" in out and "finetuned: ERROR" in out and "DEMO RESUME" not in out

@@ -4,7 +4,7 @@ Two-stage neural retrieval: given a resume, retrieve the top 50 jobs with a cont
 fine-tuned bi-encoder over a FAISS index, re-rank them with a cross-encoder, and return the
 top 10 with matched-skill evidence. Evaluated against BM25 and a pretrained bi-encoder.
 
-> **Status: under construction (Phase 7 of 9 complete).** Training (on a Colab T4), cross-encoder
+> **Status: under construction (Phase 8 of 9 complete).** Training (on a Colab T4), cross-encoder
 > re-ranking, the evaluation framework and a Gradio demo with skill evidence are in place, and all four systems and the ablation have measured
 > weak-label results. Manual judgments (the primary evaluation) do not exist yet. This README will be completed in Phase 9. Until then:
 >
@@ -29,7 +29,7 @@ python -m venv .venv
 The datasets are not included. Place the Kaggle *Resume Dataset* at `data/raw/resume/Resume.csv`
 and the Kaggle *LinkedIn Job Postings* (2023) files under `data/raw/linkedin/`. See [data/README.md](data/README.md).
 
-## What runs so far (Phases 1–7)
+## What runs so far (Phases 1–8)
 
 ```bash
 .venv/Scripts/python scripts/prepare_data.py                    # validate, clean, label, split -> data/processed/
@@ -45,6 +45,8 @@ and the Kaggle *LinkedIn Job Postings* (2023) files under `data/raw/linkedin/`. 
 .venv/Scripts/python scripts/evaluate.py --judgments manual   # primary evaluation on your judgments
 .venv/Scripts/python scripts/run_ablation.py                  # random vs BM25 hard negatives
 .venv/Scripts/python scripts/launch_demo.py                   # Gradio app at http://127.0.0.1:7860 (add --preload to load every system first)
+.venv/Scripts/python scripts/launch_demo.py --check           # answer the demo resume with every system, then exit
+.venv/Scripts/python scripts/smoke_pipeline.py                # every step above on the smoke subset, in order (~3 min CPU)
 .venv/Scripts/python -m pytest                                  # unit + integration tests
 ```
 
@@ -107,6 +109,14 @@ What the measurements show:
 MRR counts rel ≥ 1; NDCG uses gain 2^rel − 1. Latency is per query after 5 warm-up queries, excluding model
 loading. Full reports: `results/evaluation/20261129-all-systems-weak/` and `results/evaluation/20261129-ablation/`
 (regenerate with the commands above).
+
+## The whole pipeline on Colab
+
+[notebooks/colab_full_pipeline.ipynb](notebooks/colab_full_pipeline.ipynb) runs every step in order: validation,
+data preparation, the baseline indexes, training (T4 GPU), the fine-tuned index, System D, evaluation, the ablation,
+an optional labelling pool and the Gradio demo (optionally with a temporary public link). Set `SMOKE_TEST = True` for a
+first run on a CPU runtime. It keeps everything under `MyDrive/rjm/` and is safe to rerun. It has not been executed on
+Colab yet; the training-only notebook below has.
 
 ## Full training on Colab (T4)
 

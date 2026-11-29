@@ -18,6 +18,10 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from src.utils.logging_utils import use_utf8_console  # noqa: E402
+
+use_utf8_console()
+
 from src.config import load_config  # noqa: E402
 from src.data.freeze import FROZEN_PATH, labels_yaml_sha256, load_frozen, write_frozen  # noqa: E402
 from src.retrieval.pipeline import processed_dir  # noqa: E402

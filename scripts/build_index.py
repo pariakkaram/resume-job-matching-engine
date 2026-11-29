@@ -21,6 +21,10 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from src.utils.logging_utils import use_utf8_console  # noqa: E402
+
+use_utf8_console()
+
 from src.config import load_config  # noqa: E402
 from src.errors import MissingArtifactError  # noqa: E402
 from src.retrieval.pipeline import PIPELINE_SYSTEMS, build_index, load_corpus, model_ref  # noqa: E402

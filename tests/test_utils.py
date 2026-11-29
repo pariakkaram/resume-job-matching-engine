@@ -36,3 +36,21 @@ def test_describe_text_never_reveals_content():
     described = describe_text(secret)
     assert "Jane" not in described and "example" not in described
     assert f"{len(secret)} chars" in described
+
+
+def test_use_utf8_console_lets_a_cp1252_stream_print_symbols(monkeypatch):
+    import io
+    import sys
+    from pathlib import Path
+
+    from src.utils.logging_utils import use_utf8_console
+
+    raw = io.BytesIO()
+    stream = io.TextIOWrapper(raw, encoding="cp1252", newline="\n")  # what Windows gives piped output
+    monkeypatch.setattr(sys, "stdout", stream)
+    use_utf8_console()
+    print("hard − random → ok", file=sys.stdout)
+    stream.flush()
+    assert raw.getvalue().decode("utf-8") == "hard − random → ok\n"
+    scripts = Path(__file__).resolve().parents[1] / "scripts"
+    assert all("use_utf8_console()" in p.read_text(encoding="utf-8") for p in scripts.glob("*.py"))
