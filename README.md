@@ -115,8 +115,8 @@ loading. Full reports: `results/evaluation/20261129-all-systems-weak/` and `resu
 [notebooks/colab_full_pipeline.ipynb](notebooks/colab_full_pipeline.ipynb) runs every step in order: validation,
 data preparation, the baseline indexes, training (T4 GPU), the fine-tuned index, System D, evaluation, the ablation,
 an optional labelling pool and the Gradio demo (optionally with a temporary public link). Set `SMOKE_TEST = True` for a
-first run on a CPU runtime. It keeps everything under `MyDrive/rjm/` and is safe to rerun. It has not been executed on
-Colab yet; the training-only notebook below has.
+first run on a CPU runtime. It keeps everything under `MyDrive/rjm/` and is safe to rerun. It has been run end to end on
+Colab in smoke mode; full training was run with the training-only notebook below.
 
 ## Full training on Colab (T4)
 
